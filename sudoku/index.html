@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sudoku</title>
+<link rel="stylesheet" href="../assets/cards.css"><script src="../assets/i18n.js"></script>
+<style>
+body{background:#1a237e;touch-action:manipulation}
+#g{--s:min(10vw,52px);display:grid;grid-template-columns:repeat(9,var(--s));margin:18px auto;width:max-content;border:3px solid #000;background:#000;gap:1px}
+#g div{height:var(--s);background:#fff;color:#1a237e;display:grid;place-items:center;font-size:calc(var(--s)*.55);cursor:pointer}
+#g div.f{color:#111;font-weight:700}#g div.h{background:#e3e8ff}#g div.same{background:#c5cdfb}#g div.sel{background:#ffe082}#g div.bad{color:#d32f2f}
+#g div:nth-child(9n+4),#g div:nth-child(9n+7){margin-left:2px}#g div:nth-child(n+28):nth-child(-n+36),#g div:nth-child(n+55):nth-child(-n+63){margin-top:2px}
+#pad{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:440px;margin:0 auto}
+#pad button{width:42px;height:46px;font-size:1.3rem;border:0;border-radius:8px;background:#fff;color:#1a237e;cursor:pointer}
+#msg{text-align:center;font-size:1.3rem;min-height:1.6em;margin-top:10px}
+.bar select{color:#fff;background:#fff2;border:0;border-radius:8px;padding:7px 8px;font:inherit}.bar select option{color:#000}
+</style></head>
+<body>
+<div class="bar"><a href="../" data-en="← Games">← Jogos</a><b>Sudoku</b>
+<select id="lvl"><option value="36" data-en="Easy">Fácil</option><option value="46" data-en="Medium">Médio</option><option value="54" data-en="Hard">Difícil</option></select>
+<button id="new" data-en="New game">Novo jogo</button></div>
+<div id="g"></div><div id="pad"></div><div id="msg"></div>
+<script>
+// Sudoku: gera uma grade completa aleatória e remove números mantendo solução única.
+const G = document.getElementById('g'), $ = id => document.getElementById(id);
+let sol, cur, fixed, sel = -1, done = false;
+const peers = i => { const r = i / 9 | 0, c = i % 9, b = (r / 3 | 0) * 27 + (c / 3 | 0) * 3, o = [];
+  for (let k = 0; k < 9; k++) o.push(r * 9 + k, k * 9 + c, b + (k / 3 | 0) * 9 + k % 3); return o.filter(j => j !== i); };
+const P = Array.from({ length: 81 }, (_, i) => peers(i));
+const ok = (g, i, v) => P[i].every(j => g[j] !== v);
+const shuf = a => a.sort(() => Math.random() - .5);
+function solve(g, limit) { // retorna número de soluções (até limit)
+  const i = g.indexOf(0); if (i < 0) return 1;
+  let n = 0;
+  for (const v of shuf([1, 2, 3, 4, 5, 6, 7, 8, 9])) if (ok(g, i, v)) { g[i] = v; n += solve(g, limit - n); if (n >= limit) break; }
+  if (n < limit || limit > 1) g[i] = 0; return n;
+}
+function start() {
+  sol = Array(81).fill(0); solve(sol, 1);
+  const p = sol.slice(); let holes = +$('lvl').value;
+  for (const i of shuf([...Array(81).keys()])) {
+    if (!holes) break; const v = p[i]; p[i] = 0;
+    if (solve(p.slice(), 2) === 1) holes--; else p[i] = v;
+  }
+  cur = p; fixed = p.map(Boolean); sel = -1; done = false; draw(); onLang();
+}
+function draw() {
+  G.innerHTML = '';
+  cur.forEach((v, i) => {
+    const e = document.createElement('div'); e.textContent = v || '';
+    e.className = (fixed[i] ? 'f ' : '') + (i === sel ? 'sel' : sel >= 0 && v && v === cur[sel] ? 'same' : P[sel]?.includes(i) ? 'h' : '') +
+      (v && !fixed[i] && !ok(cur, i, v) ? ' bad' : '');
+    e.onclick = () => { sel = i; draw(); }; G.appendChild(e);
+  });
+  if (!done && cur.every((v, i) => v === sol[i])) { done = true; onLang(); }
+}
+function put(v) { if (sel < 0 || fixed[sel] || done) return; cur[sel] = v; draw(); }
+for (let v = 0; v <= 9; v++) { const b = document.createElement('button'); b.textContent = v || '⌫'; b.onclick = () => put(v); $('pad').appendChild(b); }
+addEventListener('keydown', e => {
+  if (e.key >= '0' && e.key <= '9') put(+e.key); else if (e.key === 'Backspace' || e.key === 'Delete') put(0);
+  else { const d = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && sel + d >= 0 && sel + d < 81) { sel += d; draw(); } }
+});
+const onLang = window.onLang = () => $('msg').textContent = done ? L('🎉 Você venceu!', '🎉 You won!') : '';
+$('new').onclick = $('lvl').onchange = start;
+start();
+</script>
+</body>
+</html>
