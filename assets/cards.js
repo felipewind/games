@@ -16,7 +16,7 @@ class CardGame {
     this.board.addEventListener('pointerdown', e => this.down(e));
     document.getElementById('undo').onclick = () => this.undo();
     document.querySelectorAll('.new').forEach(b => b.onclick = () => this.start());
-    this.setup(); this.start(); window.onLang = () => this.render();
+    this.setup(); this.start(); addEventListener('resize', () => this.render()); window.onLang = () => this.render();
   }
   pile(type, x, y) {
     const el = document.createElement('div'), p = { type, el, cards: [], i: this.piles.length };
@@ -32,14 +32,19 @@ class CardGame {
   render() {
     for (const p of this.piles) {
       p.el.innerHTML = '';
-      const n = p.cards.length, step = Math.min(.25, 3 / Math.max(n, 1));
+      const n = p.cards.length, ch = p.el.offsetWidth * 1.4, down = p.cards.filter(c => !c.up).length;
+      // espaçamento: usa a altura da tela disponível, sem passar de 30% da carta
+      const avail = innerHeight - p.el.getBoundingClientRect().top - ch - 10 + scrollY;
+      const step = Math.min(ch * .34, avail / Math.max(n - 1 - down * .6, 1));
       let off = 0;
       p.cards.forEach((c, k) => {
-        const e = document.createElement('div');
+        if (p.type !== 'tab' && k < n - 2) return; // só as de cima (evita sombra acumulada)
+        const e = document.createElement('div'), R = RANKS[c.r], S = SUITS[c.s];
         e.className = 'card ' + (c.up ? (isRed(c) ? 'red' : '') : 'down');
-        e.innerHTML = `<span>${RANKS[c.r]}${SUITS[c.s]}</span><b>${SUITS[c.s]}</b><i>${RANKS[c.r]}${SUITS[c.s]}</i>`;
+        e.innerHTML = `<span>${R}<i>${S}</i></span><b>${c.r > 10 ? `<em>${R}</em>` : ''}${S}</b>`;
         e.dataset.k = k;
-        if (p.type === 'tab') { e.style.top = `calc(var(--h) * ${off} - 2px)`; off += c.up ? step : step * .5; } else e.style.top = '-2px';
+        e.style.top = (p.type === 'tab' ? off - 2 : -2) + 'px';
+        if (p.type === 'tab') off += c.up ? step : step * .4;
         p.el.appendChild(e);
       });
     }
@@ -70,7 +75,7 @@ class CardGame {
     if (!ce) { this.click && this.click(p, -1); return; }
     const k = +ce.dataset.k;
     if (!this.canDrag(p, k)) { this.click && this.click(p, k); return; }
-    const els = [...pe.children].slice(k), x0 = e.clientX, y0 = e.clientY;
+    const els = [...pe.children].filter(el => +el.dataset.k >= k), x0 = e.clientX, y0 = e.clientY;
     let moved = false;
     const mv = ev => {
       const dx = ev.clientX - x0, dy = ev.clientY - y0;
