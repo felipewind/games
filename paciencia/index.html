@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paciência</title><link rel="stylesheet" href="../assets/cards.css"></head>
+<body>
+<div class="bar"><a href="../">← Jogos</a><b>Paciência</b><span id="moves"></span><button id="undo">Desfazer</button><button class="new">Novo jogo</button></div>
+<div id="board"></div>
+<div id="win"><div>🎉 Você venceu!<br><button class="new">Jogar de novo</button></div></div>
+<script src="../assets/cards.js"></script>
+<script>
+// Paciência (Klondike), compra de 1 carta. Toque numa carta para enviá-la ao melhor lugar.
+new CardGame(7, {
+  setup() {
+    this.stock = this.pile('stock', 0, 0); this.waste = this.pile('waste', 1, 0);
+    for (let i = 0; i < 4; i++) this.pile('found', 3 + i, 0);
+    this.tabs = []; for (let i = 0; i < 7; i++) this.tabs.push(this.pile('tab', i, 1));
+  },
+  deal(d) {
+    this.tabs.forEach((t, i) => { t.cards = d.splice(0, i + 1); t.cards.at(-1).up = true; });
+    this.stock.cards = d;
+  },
+  canDrag(p, k) { return p.type === 'tab' ? p.cards[k].up : (p.type !== 'stock' && k === p.cards.length - 1); },
+  accepts(cs, to) {
+    if (to.type === 'found') return toFound(cs, to);
+    if (to.type === 'tab') return to.cards.length ? toTab(cs, to) : cs[0].r === 13;
+    return false;
+  },
+  click(p) {
+    if (p.type !== 'stock') return false;
+    this.save(); this.moves++;
+    if (p.cards.length) { const c = p.cards.pop(); c.up = true; this.waste.cards.push(c); }
+    else this.stock.cards = this.waste.cards.reverse().map(c => (c.up = false, c)), this.waste.cards = [];
+    this.render(); return true;
+  },
+  afterMove() { this.tabs.forEach(t => { const c = t.cards.at(-1); if (c) c.up = true; }); }
+});
+</script>
+</body>
+</html>

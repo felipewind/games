@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Games</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0f3d2e;color:#fff;min-height:100vh}
+header{text-align:center;padding:40px 16px 8px}h1{margin:0;font-size:2.4rem}p{opacity:.8}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px;max-width:900px;margin:24px auto;padding:0 16px}
+a.game{display:block;background:#fff;color:#222;border-radius:14px;padding:22px;text-decoration:none;box-shadow:0 6px 18px #0005;transition:transform .15s}
+a.game:hover{transform:translateY(-4px)}.ico{font-size:3rem}.ico .r{color:#c62828}
+h2{margin:8px 0 4px}a.game p{margin:0;font-size:.9rem;opacity:.7}
+</style>
+</head>
+<body>
+<header><h1>🎮 Games</h1><p>Jogos para jogar direto no navegador</p></header>
+<main class="grid">
+<a class="game" href="paciencia/"><div class="ico">♠<span class="r">♥</span></div><h2>Paciência</h2><p>Clássico de cartas: monte as quatro fundações do Ás ao Rei.</p></a>
+<a class="game" href="freecell/"><div class="ico"><span class="r">♦</span>♣</div><h2>FreeCell</h2><p>Todas as cartas abertas e quatro células livres. Estratégia pura.</p></a>
+<a class="game" href="campo-minado/"><div class="ico">💣🚩</div><h2>Campo Minado</h2><p>Descubra todas as casas sem explodir nenhuma mina.</p></a>
+</main>
+</body>
+</html>

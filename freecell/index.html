@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreeCell</title><link rel="stylesheet" href="../assets/cards.css"></head>
+<body>
+<div class="bar"><a href="../">← Jogos</a><b>FreeCell</b><span id="moves"></span><button id="undo">Desfazer</button><button class="new">Novo jogo</button></div>
+<div id="board"></div>
+<div id="win"><div>🎉 Você venceu!<br><button class="new">Jogar de novo</button></div></div>
+<script src="../assets/cards.js"></script>
+<script>
+// FreeCell: 4 células livres, todas as cartas abertas. Toque numa carta para enviá-la ao melhor lugar.
+new CardGame(8, {
+  setup() {
+    for (let i = 0; i < 4; i++) this.pile('cell', i, 0);
+    for (let i = 0; i < 4; i++) this.pile('found', 4 + i, 0);
+    this.tabs = []; for (let i = 0; i < 8; i++) this.tabs.push(this.pile('tab', i, 1));
+  },
+  deal(d) { d.forEach((c, i) => { c.up = true; this.tabs[i % 8].cards.push(c); }); },
+  // máximo de cartas movidas de uma vez = (células livres + 1) * 2^(colunas vazias)
+  cap(toEmpty) {
+    const fc = this.piles.filter(p => p.type === 'cell' && !p.cards.length).length;
+    const et = this.tabs.filter(t => !t.cards.length).length - (toEmpty ? 1 : 0);
+    return (fc + 1) * 2 ** Math.max(et, 0);
+  },
+  canDrag(p, k) { return p.type === 'tab' ? seqOK(p.cards.slice(k)) : k === p.cards.length - 1; },
+  accepts(cs, to) {
+    if (to.type === 'found') return toFound(cs, to);
+    if (to.type === 'cell') return !to.cards.length && cs.length === 1;
+    return toTab(cs, to) && cs.length <= this.cap(!to.cards.length);
+  }
+});
+</script>
+</body>
+</html>

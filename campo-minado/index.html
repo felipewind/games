@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Campo Minado</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#263238;color:#fff;user-select:none;-webkit-user-select:none}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#0005;flex-wrap:wrap}
+.bar a,.bar button,.bar select{color:#fff;background:#fff2;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer;text-decoration:none}
+.bar select option{color:#000}.bar b{margin-right:auto}
+#g{display:grid;gap:2px;margin:16px auto;width:max-content;max-width:100vw;touch-action:manipulation}
+#g div{width:var(--s);height:var(--s);display:grid;place-items:center;font-weight:700;font-size:calc(var(--s)*.55);background:#90a4ae;border-radius:3px;cursor:pointer}
+#g div.o{background:#eceff1;cursor:default}#g div.x{background:#e53935}
+#msg{text-align:center;font-size:1.3rem;min-height:1.6em}
+</style></head>
+<body>
+<div class="bar"><a href="../">← Jogos</a><b>Campo Minado</b><span id="info"></span>
+<select id="lvl"><option value="9,9,10">Fácil</option><option value="16,16,40">Médio</option><option value="16,30,99">Difícil</option></select>
+<button id="flag">🚩 Bandeira: não</button><button id="new">Novo jogo</button></div>
+<div id="g"></div><div id="msg"></div>
+<script>
+// Campo Minado: clique abre, botão direito (ou modo bandeira no celular) marca. Primeiro clique é sempre seguro.
+const G = document.getElementById('g'), C = ['', '#1e88e5', '#43a047', '#e53935', '#3949ab', '#8e24aa', '#00897b', '#000', '#757575'];
+let R, W, M, cells, started, over, flagMode = false, t0, timer;
+const nb = i => { const r = i / W | 0, c = i % W, o = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc;
+    if ((dr || dc) && rr >= 0 && rr < R && cc >= 0 && cc < W) o.push(rr * W + cc); } return o; };
+function start() {
+  [R, W, M] = document.getElementById('lvl').value.split(',').map(Number);
+  G.style.setProperty('--s', Math.min(34, (innerWidth - 24) / W - 2) + 'px');
+  G.style.gridTemplateColumns = `repeat(${W},auto)`; G.innerHTML = '';
+  cells = Array.from({ length: R * W }, (_, i) => { const e = document.createElement('div'); e.dataset.i = i; G.appendChild(e); return { e, mine: 0, open: 0, flag: 0, n: 0 }; });
+  started = over = false; clearInterval(timer); document.getElementById('msg').textContent = ''; info();
+}
+function plant(safe) {
+  const ban = new Set([safe, ...nb(safe)]); let k = 0;
+  while (k < M) { const i = Math.random() * R * W | 0; if (!cells[i].mine && !ban.has(i)) { cells[i].mine = 1; k++; } }
+  cells.forEach((c, i) => c.n = nb(i).filter(j => cells[j].mine).length);
+  started = true; t0 = Date.now(); timer = setInterval(info, 1000);
+}
+function info() {
+  const f = cells.filter(c => c.flag).length, s = started ? (Date.now() - t0) / 1000 | 0 : 0;
+  document.getElementById('info').textContent = `💣 ${M - f}  ⏱ ${s}s`;
+}
+function open(i) {
+  const st = [i];
+  while (st.length) { const c = cells[i = st.pop()]; if (c.open || c.flag) continue;
+    c.open = 1; c.e.className = 'o'; if (c.n) { c.e.textContent = c.n; c.e.style.color = C[c.n]; } else st.push(...nb(i)); }
+}
+function end(win, i) {
+  over = true; clearInterval(timer);
+  cells.forEach(c => { if (c.mine) c.e.textContent = win ? '🚩' : '💣'; });
+  if (!win) cells[i].e.classList.add('x');
+  document.getElementById('msg').textContent = win ? '🎉 Você venceu!' : '💥 Boom! Tente de novo.';
+}
+function act(i, flag) {
+  const c = cells[i]; if (over) return;
+  if (flag) { if (!c.open) { c.flag ^= 1; c.e.textContent = c.flag ? '🚩' : ''; info(); } return; }
+  if (c.flag) return;
+  if (!started) plant(i);
+  if (c.open) { // abrir vizinhos se o número de bandeiras bater
+    const ns = nb(i); if (ns.filter(j => cells[j].flag).length !== c.n) return;
+    for (const j of ns) if (!cells[j].flag && cells[j].mine) return end(false, j);
+    ns.forEach(open);
+  } else if (c.mine) return end(false, i); else open(i);
+  if (cells.every(c => c.open || c.mine)) end(true);
+}
+G.onclick = e => e.target.dataset.i && act(+e.target.dataset.i, flagMode);
+G.oncontextmenu = e => { e.preventDefault(); e.target.dataset.i && act(+e.target.dataset.i, true); };
+document.getElementById('flag').onclick = e => { flagMode = !flagMode; e.target.textContent = '🚩 Bandeira: ' + (flagMode ? 'sim' : 'não'); };
+document.getElementById('new').onclick = document.getElementById('lvl').onchange = start;
+start();
+</script>
+</body>
+</html>

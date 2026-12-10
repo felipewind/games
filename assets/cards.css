@@ -1,0 +1,20 @@
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#1b6b45;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;overflow-x:hidden}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#0005;flex-wrap:wrap}
+.bar a,.bar button{color:#fff;background:#fff2;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer;text-decoration:none}
+.bar b{margin-right:auto}.bar span{opacity:.85}
+#board{--g:clamp(4px,1.2vw,12px);--w:min(calc((100vw - (var(--cols) + 1) * var(--g)) / var(--cols)),100px);--h:calc(var(--w)*1.4);position:relative;margin:0 auto;width:calc(var(--cols)*(var(--w) + var(--g)) + var(--g));min-height:calc(100vh - 60px)}
+.pile{position:absolute;width:var(--w);height:var(--h);border:2px dashed #fff4;border-radius:calc(var(--w)*.08)}
+.pile.tab{height:calc(100vh - var(--h) - 80px);border-color:transparent}
+.pile.tab:empty{border-color:#fff4;height:var(--h)}
+.pile.found::after{content:"A";position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--w)*.4);opacity:.25}
+.card{position:absolute;left:-2px;width:var(--w);height:var(--h);border-radius:calc(var(--w)*.08);background:#fff;color:#222;box-shadow:0 1px 3px #0006;cursor:grab;font-size:calc(var(--w)*.22);font-weight:700;z-index:1}
+.card.red{color:#c62828}
+.card span{position:absolute;left:6%;top:3%;line-height:1}
+.card i{position:absolute;right:6%;bottom:3%;font-style:normal;transform:rotate(180deg);line-height:1}
+.card b{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--w)*.5)}
+.card.down{background:repeating-linear-gradient(45deg,#2357a8 0 6px,#2f6bc6 6px 12px);border:3px solid #fff}
+.card.down *{display:none}
+.card.drag{z-index:1000;pointer-events:none;box-shadow:0 8px 16px #0007;cursor:grabbing}
+#win{position:fixed;inset:0;display:none;place-items:center;background:#0008;z-index:2000;font-size:2rem;text-align:center}
+#win.on{display:grid}#win button{font-size:1.1rem;padding:10px 20px;border-radius:10px;border:0;margin-top:12px;cursor:pointer}
