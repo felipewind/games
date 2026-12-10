@@ -16,7 +16,7 @@ class CardGame {
     this.board.addEventListener('pointerdown', e => this.down(e));
     document.getElementById('undo').onclick = () => this.undo();
     document.querySelectorAll('.new').forEach(b => b.onclick = () => this.start());
-    this.setup(); this.start();
+    this.setup(); this.start(); window.onLang = () => this.render();
   }
   pile(type, x, y) {
     const el = document.createElement('div'), p = { type, el, cards: [], i: this.piles.length };
@@ -43,7 +43,7 @@ class CardGame {
         p.el.appendChild(e);
       });
     }
-    document.getElementById('moves').textContent = this.moves + ' jogadas';
+    document.getElementById('moves').textContent = this.moves + L(' jogadas', ' moves');
     if (this.found().every(p => p.cards.length === 13)) document.getElementById('win').classList.add('on');
   }
   found() { return this.piles.filter(p => p.type === 'found'); }

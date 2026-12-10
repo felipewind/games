@@ -2,9 +2,10 @@
 <html lang="pt-BR">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreeCell</title><link rel="stylesheet" href="../assets/cards.css"></head>
 <body>
-<div class="bar"><a href="../">← Jogos</a><b>FreeCell</b><span id="moves"></span><button id="undo">Desfazer</button><button class="new">Novo jogo</button></div>
+<div class="bar"><a href="../" data-en="← Games">← Jogos</a><b>FreeCell</b><span id="moves"></span><button id="undo" data-en="Undo">Desfazer</button><button class="new" data-en="New game">Novo jogo</button></div>
 <div id="board"></div>
-<div id="win"><div>🎉 Você venceu!<br><button class="new">Jogar de novo</button></div></div>
+<div id="win"><div><span data-en="🎉 You won!">🎉 Você venceu!</span><br><button class="new" data-en="Play again">Jogar de novo</button></div></div>
+<script src="../assets/i18n.js"></script>
 <script src="../assets/cards.js"></script>
 <script>
 // FreeCell: 4 células livres, todas as cartas abertas. Toque numa carta para enviá-la ao melhor lugar.

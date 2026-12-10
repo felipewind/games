@@ -10,16 +10,17 @@ body{margin:0;font-family:system-ui,sans-serif;background:#263238;color:#fff;use
 #g div{width:var(--s);height:var(--s);display:grid;place-items:center;font-weight:700;font-size:calc(var(--s)*.55);background:#90a4ae;border-radius:3px;cursor:pointer}
 #g div.o{background:#eceff1;cursor:default}#g div.x{background:#e53935}
 #msg{text-align:center;font-size:1.3rem;min-height:1.6em}
-</style></head>
+#lang{color:#fff;background:#fff2;border:0;border-radius:8px;padding:7px 8px;font:inherit}#lang option{color:#000}
+</style><script src="../assets/i18n.js"></script></head>
 <body>
-<div class="bar"><a href="../">← Jogos</a><b>Campo Minado</b><span id="info"></span>
-<select id="lvl"><option value="9,9,10">Fácil</option><option value="16,16,40">Médio</option><option value="16,30,99">Difícil</option></select>
-<button id="flag">🚩 Bandeira: não</button><button id="new">Novo jogo</button></div>
+<div class="bar"><a href="../" data-en="← Games">← Jogos</a><b data-en="Minesweeper">Campo Minado</b><span id="info"></span>
+<select id="lvl"><option value="9,9,10" data-en="Easy">Fácil</option><option value="16,16,40" data-en="Medium">Médio</option><option value="16,30,99" data-en="Hard">Difícil</option></select>
+<button id="flag"></button><button id="new" data-en="New game">Novo jogo</button></div>
 <div id="g"></div><div id="msg"></div>
 <script>
 // Campo Minado: clique abre, botão direito (ou modo bandeira no celular) marca. Primeiro clique é sempre seguro.
 const G = document.getElementById('g'), C = ['', '#1e88e5', '#43a047', '#e53935', '#3949ab', '#8e24aa', '#00897b', '#000', '#757575'];
-let R, W, M, cells, started, over, flagMode = false, t0, timer;
+let won, R, W, M, cells, started, over, flagMode = false, t0, timer;
 const nb = i => { const r = i / W | 0, c = i % W, o = [];
   for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc;
     if ((dr || dc) && rr >= 0 && rr < R && cc >= 0 && cc < W) o.push(rr * W + cc); } return o; };
@@ -45,11 +46,12 @@ function open(i) {
   while (st.length) { const c = cells[i = st.pop()]; if (c.open || c.flag) continue;
     c.open = 1; c.e.className = 'o'; if (c.n) { c.e.textContent = c.n; c.e.style.color = C[c.n]; } else st.push(...nb(i)); }
 }
+const msgTxt = () => won ? L('🎉 Você venceu!', '🎉 You won!') : L('💥 Boom! Tente de novo.', '💥 Boom! Try again.');
 function end(win, i) {
   over = true; clearInterval(timer);
   cells.forEach(c => { if (c.mine) c.e.textContent = win ? '🚩' : '💣'; });
   if (!win) cells[i].e.classList.add('x');
-  document.getElementById('msg').textContent = win ? '🎉 Você venceu!' : '💥 Boom! Tente de novo.';
+  won = win; document.getElementById('msg').textContent = msgTxt();
 }
 function act(i, flag) {
   const c = cells[i]; if (over) return;
@@ -65,7 +67,9 @@ function act(i, flag) {
 }
 G.onclick = e => e.target.dataset.i && act(+e.target.dataset.i, flagMode);
 G.oncontextmenu = e => { e.preventDefault(); e.target.dataset.i && act(+e.target.dataset.i, true); };
-document.getElementById('flag').onclick = e => { flagMode = !flagMode; e.target.textContent = '🚩 Bandeira: ' + (flagMode ? 'sim' : 'não'); };
+document.getElementById('flag').onclick = e => { flagMode = !flagMode; flagBtn(); };
+const flagBtn = () => document.getElementById('flag').textContent = L('🚩 Bandeira: ', '🚩 Flag: ') + (flagMode ? L('sim', 'on') : L('não', 'off'));
+window.onLang = () => { flagBtn(); if (over) document.getElementById('msg').textContent = msgTxt(); };
 document.getElementById('new').onclick = document.getElementById('lvl').onchange = start;
 start();
 </script>
