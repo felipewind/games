@@ -18,3 +18,5 @@ addEventListener('DOMContentLoaded', () => {
   (document.querySelector('.bar') || document.body).appendChild(s);
   applyLang();
 });
+// PWA: register service worker (site root = parent of assets/)
+(s=>{if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register(new URL("../sw.js",s).href).catch(()=>{}))})(document.currentScript.src);
