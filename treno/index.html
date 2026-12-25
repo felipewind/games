@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trenó do Papai Noel</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Trenó do Papai Noel</title>
 <style>
 html,body{height:100%;overflow:hidden}
-body{margin:0;font-family:system-ui,sans-serif;background:#0b1a3a;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:flex;flex-direction:column;height:100dvh;touch-action:none}
+body{margin:0;font-family:system-ui,sans-serif;background:#0b1a3a;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:none}
 .bar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#0005}
 .bar a,.bar button,.bar select{color:#fff;background:#fff2;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
 .bar select option{color:#000}.bar b{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -35,7 +35,9 @@ function resize() {
   const r = $('w').getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
   cv.width = r.width * d; cv.height = r.height * d;
   S = Math.min(cv.height / 560, cv.width / 460); W = cv.width / S; H = cv.height / S;
-  G = H - Math.min(150, 40 + (H - 560) * .5); SX = Math.min(240, Math.max(72, W * .2));
+  G = H - Math.min(240, 40 + (H - 560) * .55); SX = Math.min(240, Math.max(72, W * .2));
+  // botão no meio da neve, longe da borda de baixo (no celular em pé a neve é mais alta)
+  $('gift').style.bottom = Math.max(18, (H - G) * S / d - 114) + 'px';
   // céu, estrelas e lua ficam prontos numa imagem
   sky = document.createElement('canvas'); sky.width = cv.width; sky.height = cv.height;
   const c = sky.getContext('2d'), g = c.createLinearGradient(0, 0, 0, G); c.scale(S, S);
@@ -210,7 +212,8 @@ function draw() {
   }
   for (const c of cookies) { const q = c.y + Math.sin(T * 4) * 5; circ(c.x, q, 24, '#ffe08233'); circ(c.x, q, 15, '#c98a4b'); for (const [a, b] of [[-5, -5], [5, -3], [-3, 6], [7, 6], [0, 0]]) circ(c.x + a, q + b, 2.4, '#4e2a14'); }
   gifts.forEach(gift);
-  if (!(inv > 0 && state === 'play' && T * 10 % 2 < 1)) sleigh();
+  if (inv > 0 && state === 'play' && T * 8 % 2 < 1) X.globalAlpha = .45; // pisca sem sumir
+  sleigh(); X.globalAlpha = 1;
   for (const p of parts) { X.globalAlpha = Math.min(1, p.a * 2); circ(p.x, p.y, 3, p.c); }
   for (const p of pops) { X.globalAlpha = Math.min(1, p.a * 2); X.font = '800 19px system-ui,sans-serif'; const w = X.measureText(p.t).width / 2 + 6; text(p.t, Math.max(w, Math.min(W - w, p.x)), Math.max(-G + 80, p.y), 19, p.c, 'center'); }
   X.globalAlpha = 1; X.restore();
