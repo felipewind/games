@@ -26,6 +26,9 @@ footer{text-align:center;padding:8px 16px 24px;font-size:.85rem;opacity:.7}
 <a class="game" href="sudoku/"><div class="ico">🔢</div><h2>Sudoku</h2><p data-en="Fill the 9×9 grid so every row, column and box has 1 to 9.">Preencha a grade 9×9 sem repetir números em linhas, colunas e quadrados.</p></a>
 </main>
 <footer id="ver"></footer>
-<script>document.getElementById('ver').textContent = 'v' + VERSION;</script>
+<script>document.getElementById('ver').textContent = 'v' + VERSION;
+// app reaberto do segundo plano: recarrega se saiu versão nova
+document.addEventListener('visibilitychange', () => document.hidden || fetch('assets/version.js', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = t.match(/VERSION = '([^']+)/); if (m && m[1] !== VERSION) location.reload(); }).catch(() => {}));
+</script>
 </body>
 </html>
