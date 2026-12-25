@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Encanador</title>
+<style>
+html,body{height:100%;overflow:hidden}
+body{margin:0;font-family:system-ui,sans-serif;background:#12303b;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:manipulation}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 12px;background:#0005}
+.bar a,.bar button,.bar select{color:#fff;background:#fff2;border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+.bar select option{color:#000}.bar b{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hud{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;max-width:560px;margin:0 auto;padding:8px 12px 0;box-sizing:border-box}
+#info{line-height:1.35;font-variant-numeric:tabular-nums}#info small{opacity:.75}
+#open{background:#0277bd;color:#fff;border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}#open:disabled{opacity:.4;cursor:default}
+/* folga embaixo: no Android instalado, uma barra no topo empurra a página para baixo */
+#w{position:relative;flex:1;min-height:0;margin:6px 6px 48px}#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#o{position:fixed;inset:0;display:grid;place-items:center;background:#12303bcc;overflow:auto}#o[hidden]{display:none}
+#o>div{background:#fff;color:#223;border-radius:18px;padding:20px 24px;margin:12px;max-width:340px;text-align:center;box-shadow:0 10px 30px #0008}
+#o h2{margin:0 0 8px;color:#01579b}#o p{margin:8px 0;line-height:1.4}
+#o button{display:block;width:100%;border:0;border-radius:12px;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer;margin-top:10px;background:#0277bd;color:#fff}#o #again{background:#e1ebf0;color:#223}#o button[hidden]{display:none}
+#o a{display:inline-block;margin-top:14px;color:#01579b}
+</style><script src="../assets/i18n.js"></script><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0f3d2e"><link rel="icon" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Games">
+</head>
+<body>
+<div class="bar"><a href="../" data-en="← Games">← Jogos</a><b data-en="Plumber">Encanador</b><button id="mute"></button></div>
+<div id="hud"><div id="info"></div><button id="open"></button></div>
+<div id="w"><canvas id="c"></canvas></div>
+<div id="o"><div><h2 id="ot"></h2><div id="ob"></div><button id="go"></button><button id="again"></button><a href="../" data-en="← Other games">← Outros jogos</a></div></div>
+<script>
+// Encanador: gire os canos para levar a água do tanque (em cima) até o balde (embaixo).
+// Lados: 0 cima, 1 direita, 2 baixo, 3 esquerda. Cada peça é uma máscara de 4 bits girada r vezes.
+// A água sai por todas as pontas da peça; qualquer ponta sem encaixe vaza.
+const $ = id => document.getElementById(id), cv = $('c'), X = cv.getContext('2d'), TAU = Math.PI * 2;
+const BASE = { I: 5, L: 3, T: 11, X: 15 }, DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], TOP = 1.3, BOT = .95;
+const rnd = n => Math.random() * n | 0, rot = (b, r) => (b << r | b >> 4 - r) & 15, bits = m => [0, 1, 2, 3].filter(d => m >> d & 1);
+const load = k => +localStorage.getItem('encanador-' + k) || 0, save = (k, v) => localStorage.setItem('encanador-' + k, v);
+let C, R, cells, src, dst, S, ox, oy, state = 'ready'; // ready | count | flow | won | lost
+let phase = Math.max(1, load('fase')), score = 0, best = load('recorde'), record, bonus, gained;
+let left, pace, fast, active, exit, bucket, used, goal, leak, drops = [], endT;
+
+// ---------- sorteio da fase (sempre com solução) ----------
+const next = (i, d) => { const x = i % C + DX[d], y = (i / C | 0) + DY[d]; return x < 0 || y < 0 || x >= C || y >= R ? -1 : y * C + x; };
+const mask = c => rot(BASE[c.k], c.r % 4);
+function route(a, b, busy) { // caminho aleatório de a até b só por casas livres
+  const seen = new Set([a]), walk = i => {
+    if (i === b) return [i];
+    for (const d of [0, 1, 2, 3].sort(() => Math.random() - .5)) { const j = next(i, d);
+      if (j < 0 || seen.has(j) || (busy[j] && j !== b) || (busy[a] && i === a && j === b)) continue;
+      seen.add(j); const p = walk(j); if (p) return [i, ...p]; }
+    return null; };
+  return walk(a);
+}
+function build(n) {
+  [C, R] = n < 3 ? [5, 6] : n < 5 ? [5, 7] : n < 8 ? [6, 8] : [7, 9];
+  src = rnd(C); dst = C * (R - 1) + rnd(C); goal = R + 2 + Math.min(n, 8);
+  const m = Array(C * R).fill(0), link = p => p.forEach((i, k) => { if (k) { const d = [0, 1, 2, 3].find(d => next(p[k - 1], d) === i); m[p[k - 1]] |= 1 << d; m[i] |= 1 << (d + 2) % 4; } });
+  let path; for (let k = 0; k < 80; k++) { const p = route(src, dst, m); if (!path || Math.abs(p.length - goal) < Math.abs(path.length - goal)) path = p; }
+  link(path); m[src] |= 1; m[dst] |= 4;
+  // desvios: a água se divide num T e volta a se juntar em outro
+  for (let k = 0, ears = n < 5 ? 0 : n < 9 ? 1 : 2; k < 80 && ears; k++) {
+    const ok = m.map((v, i) => i).filter(i => m[i] && bits(m[i]).length < (n < 7 ? 3 : 4)), a = ok[rnd(ok.length)], b = ok[rnd(ok.length)];
+    const p = a !== b && route(a, b, m); if (p && p.length > 2 && p.length < 9) { link(p); ears--; }
+  }
+  const bag = n < 3 ? 'IILLL' : n < 6 ? 'IIILLLLT' : 'IIILLLLTTX', rusty = n < 4 ? 0 : Math.min(.22, .05 * (n - 3));
+  cells = m.map(v => {
+    const k = v ? Object.keys(BASE).find(k => [0, 1, 2, 3].some(r => rot(BASE[k], r) === v)) : bag[rnd(bag.length)];
+    const sol = v ? [0, 1, 2, 3].find(r => rot(BASE[k], r) === v) : -1, rust = k !== 'X' && Math.random() < rusty, r = rust && v ? sol : rnd(4);
+    return { k, r, a: r, sol, rust, in: -1, p: 0, no: 0 };
+  });
+}
+
+// ---------- partida ----------
+function start(n) {
+  phase = n; save('fase', n); build(n);
+  left = Math.max(14, 27 - n); pace = Math.max(1.4, 3.1 - .12 * n);
+  fast = exit = false; active = []; used = bucket = bonus = gained = 0; leak = null; drops = []; state = 'count';
+  $('o').hidden = true; resize(); hud();
+}
+function openWater() {
+  if (fast || (state !== 'count' && state !== 'flow')) return;
+  fast = true;
+  if (state === 'count') { bonus += Math.ceil(left) * 10; left = 0; }
+  hud();
+}
+function enter(i, d) { const c = cells[i]; c.in = d; c.p = 0; active.push(i); }
+function spill(x, y, d) { // vazou no ponto x,y (em casas), jorrando para o lado d
+  leak = { x, y, d }; state = 'lost'; endT = 1.7; noise(); hud();
+}
+function lose() { if (score > best) { best = score; save('recorde', best); record = true; } show(); hud(); }
+function flow(dt) {
+  for (const i of [...active]) {
+    const c = cells[i]; c.p += dt / pace; if (c.p < 1) continue;
+    c.p = 1; active.splice(active.indexOf(i), 1); used++; bonus += fast ? 5 : 0; tone(300 + used * 18, .08, .05, 'sine');
+    for (const d of bits(mask(c))) {
+      if (d === c.in || (i === src && d === 0)) continue;
+      if (i === dst && d === 2) { exit = true; continue; }
+      const j = next(i, d), back = (d + 2) % 4;
+      if (j < 0 || !(mask(cells[j]) >> back & 1)) return spill(i % C + .5 + DX[d] / 2, (i / C | 0) + .5 + DY[d] / 2, d);
+      if (cells[j].in < 0) enter(j, back);
+    }
+  }
+  if (active.length) return;
+  if (!exit) return spill(src + .5, 0, 0); // circuito fechado sem saída: o tanque transborda
+  state = 'won'; endT = 1.3; gained = used * 10 + phase * 20 + bonus; score += gained;
+  if (score > best) { best = score; save('recorde', best); record = true; }
+  save('fase', phase + 1); [523, 659, 784, 1047].forEach((f, k) => tone(f, .25, .12, 'triangle', k * .11)); hud();
+}
+function step(dt) {
+  for (const c of cells || []) { c.a += (c.r - c.a) * Math.min(1, dt * 18); c.no = Math.max(0, c.no - dt * 4); }
+  if (state === 'count') {
+    const b = Math.ceil(left); left -= dt;
+    if (left > 0 && Math.ceil(left) < b && b <= 6) tone(660, .07, .08, 'square');
+    if (left <= 0) { left = 0; state = 'flow'; hud(); if (mask(cells[src]) & 1) enter(src, 0); else spill(src + .5, 0, 2); }
+  } else if (state === 'flow') flow(dt * (fast ? 9 : 1));
+  if (exit) bucket = Math.min(1, bucket + dt * 1.2);
+  if (leak && endT > 0) for (let k = 0; k < 3; k++) { const s = 1.5 + Math.random() * 2.5, w = (Math.random() - .5) * 1.8;
+    drops.push({ x: leak.x, y: leak.y, u: DX[leak.d] * s + (DX[leak.d] ? 0 : w), v: DY[leak.d] * s + (DY[leak.d] ? 0 : w), t: .9, z: .04 + Math.random() * .06 }); }
+  for (const p of drops) { p.x += p.u * dt; p.y += p.v * dt; p.v += 7 * dt; p.t -= dt; }
+  drops = drops.filter(p => p.t > 0);
+  if (endT > 0 && (endT -= dt) <= 0) state === 'won' ? show() : lose();
+}
+
+// ---------- desenho ----------
+function resize() {
+  const r = $('w').getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  cv.width = r.width * d; cv.height = r.height * d; if (!cells) return;
+  S = Math.min(cv.width / (C + .1), cv.height / (R + TOP + BOT), 78 * d);
+  ox = (cv.width - S * C) / 2; oy = (cv.height - S * (R + TOP + BOT)) / 2 + S * TOP;
+}
+const ex = d => DX[d] / 2, ey = d => DY[d] / 2;
+function line(a, b, w, col, p = 1) { // cano do lado a ao lado b (b = -1: até o centro; a = -1: do centro), pintado até a fração p
+  X.beginPath(); let len = .5;
+  if (a < 0) { X.moveTo(0, 0); X.lineTo(ex(b), ey(b)); }
+  else { X.moveTo(ex(a), ey(a));
+    if (b < 0) X.lineTo(0, 0); else if ((a + b) % 2) { X.arcTo(0, 0, ex(b), ey(b), .5); len = Math.PI / 4; } else { X.lineTo(ex(b), ey(b)); len = 1; } }
+  X.setLineDash(p < 1 ? [len * p, 9] : []); X.lineWidth = w; X.strokeStyle = col; X.stroke(); X.setLineDash([]);
+}
+function drawCell(c, i) {
+  const x = i % C, y = i / C | 0;
+  X.save(); X.translate(x + .5, y + .5);
+  X.fillStyle = c.rust ? '#3a2f2b' : (x + y) % 2 ? '#1d4654' : '#214d5c'; X.beginPath(); X.roundRect(-.48, -.48, .96, .96, .09); X.fill();
+  if (c.rust) { X.fillStyle = '#a1887f'; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { X.beginPath(); X.arc(a * .39, b * .39, .045, 0, TAU); X.fill(); } }
+  X.rotate(c.a * Math.PI / 2 + Math.sin(c.no * 12) * c.no * .12);
+  const s = bits(BASE[c.k]), two = s.length === 2, all = (w, col) => two ? line(s[0], s[1], w, col) : s.forEach(d => line(d, -1, w, col));
+  const K = c.rust ? ['#3e1f14', '#8d4a2b', '#b9693f'] : ['#0b1f27', '#90a4ae', '#cfd8dc'];
+  X.lineCap = 'butt'; X.lineJoin = 'round';
+  all(.46, K[0]); if (!two) { X.fillStyle = K[0]; X.beginPath(); X.arc(0, 0, .23, 0, TAU); X.fill(); }
+  all(.39, K[1]); if (!two) { X.fillStyle = K[1]; X.beginPath(); X.arc(0, 0, .195, 0, TAU); X.fill(); }
+  all(.3, K[2]); all(.22, '#0d2a35');
+  if (c.in >= 0) {
+    const e = ((c.in - c.r) % 4 + 4) % 4, W = (a, b, p) => { line(a, b, .22, '#29b6f6', p); line(a, b, .07, '#b3e5fc', p); };
+    if (two) W(e, s.find(d => d !== e), c.p);
+    else { W(e, -1, Math.min(1, c.p * 2)); if (c.p > .5) s.forEach(d => d !== e && W(-1, d, c.p * 2 - 1)); }
+  }
+  for (const d of s) { X.save(); X.rotate(d * Math.PI / 2); X.fillStyle = K[0]; X.fillRect(-.27, -.5, .54, .11); X.fillStyle = K[1]; X.fillRect(-.25, -.48, .5, .07); X.restore(); }
+  X.restore();
+}
+function draw() {
+  X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, cv.width, cv.height); if (!cells) return;
+  X.setTransform(S, 0, 0, S, ox, oy);
+  const wet = state !== 'count' && !(leak && !used && !cells[src].p), lv = Math.max(.12, 1 - used / goal / 1.4);
+  // tanque com a contagem
+  const tx = Math.min(C - 1.02, Math.max(1.02, src + .5));
+  X.fillStyle = '#90a4ae'; X.fillRect(src + .31, -.3, .38, .3); X.fillStyle = wet || leak ? '#29b6f6' : '#0d2a35'; X.fillRect(src + .39, -.3, .22, .3);
+  X.fillStyle = '#0b1f27'; X.beginPath(); X.roundRect(tx - 1, -TOP + .03, 2, 1.02, .16); X.fill();
+  X.save(); X.beginPath(); X.roundRect(tx - .93, -TOP + .1, 1.86, .88, .1); X.clip(); X.fillStyle = '#0288d1'; X.fillRect(tx - 1, -TOP + .98 - .8 * lv, 2, .9); X.fillStyle = '#4fc3f7'; X.fillRect(tx - 1, -TOP + .98 - .8 * lv, 2, .05); X.restore();
+  X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillStyle = state === 'count' && left < 6 ? '#ffeb3b' : '#fff';
+  X.font = '700 .56px system-ui,sans-serif'; X.fillText(state === 'count' ? Math.ceil(left) : '💧', tx, -TOP + .57);
+  // balde na saída
+  const bx = dst % C + .5; X.fillStyle = '#90a4ae'; X.fillRect(bx - .19, R, .38, .16); X.fillStyle = exit ? '#29b6f6' : '#0d2a35'; X.fillRect(bx - .11, R, .22, .16);
+  if (exit) X.fillRect(bx - .09, R + .1, .18, .7);
+  const pail = () => { X.beginPath(); X.moveTo(bx - .46, R + .24); X.lineTo(bx + .46, R + .24); X.lineTo(bx + .34, R + .9); X.lineTo(bx - .34, R + .9); X.closePath(); };
+  X.save(); pail(); X.fillStyle = '#ffffff1c'; X.fill(); X.clip(); X.fillStyle = '#29b6f6'; X.fillRect(bx - .5, R + .9 - .52 * bucket, 1, .6); X.restore();
+  pail(); X.lineWidth = .06; X.strokeStyle = '#ffca28'; X.stroke();
+  cells.forEach(drawCell);
+  if (leak) { X.lineWidth = .06; X.strokeStyle = '#ff5252'; X.beginPath(); X.arc(leak.x, leak.y, .34, 0, TAU); X.stroke(); }
+  X.fillStyle = '#4fc3f7'; for (const p of drops) { X.globalAlpha = Math.min(1, p.t * 2); X.beginPath(); X.arc(p.x, p.y, p.z, 0, TAU); X.fill(); } X.globalAlpha = 1;
+}
+
+// ---------- som ----------
+let AC, muted = !!load('mudo');
+const audio = () => { if (muted) return null; AC = AC || new (window.AudioContext || webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; };
+function tone(f, len, vol, type, wait = 0) {
+  if (!audio()) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + wait; o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + len);
+}
+function noise() {
+  if (!audio()) return; const b = AC.createBuffer(1, AC.sampleRate * 1.3, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1400; g.gain.value = .3; s.connect(f).connect(g).connect(AC.destination); s.start();
+}
+
+// ---------- textos e controles ----------
+function hud() {
+  $('info').innerHTML = `<b>${L('Fase', 'Level')} ${phase}</b> · ${score} ${L('pts', 'pts')}<br><small>🏆 ${L('Recorde', 'Best')}: ${best}</small>`;
+  $('open').textContent = state === 'flow' ? L('⏩ Acelerar', '⏩ Speed up') : L('🚰 Abrir a água', '🚰 Open the water');
+  $('open').disabled = fast || (state !== 'count' && state !== 'flow'); $('mute').textContent = muted ? '🔇' : '🔊';
+}
+const news = n => ({ 3: L('Novidade: canos em <b>T</b>. A água sai por todas as pontas, então nenhuma pode ficar aberta.', 'New: <b>T</b> pipes. Water leaves through every end, so none can be left open.'),
+  4: L('Novidade: peças <b>enferrujadas</b>, com parafusos nos cantos. Elas não giram.', 'New: <b>rusty</b> pieces, with bolts in the corners. They do not turn.'),
+  5: L('Novidade: a água pode precisar se dividir num T e se juntar de novo mais adiante.', 'New: the water may have to split at a T and join again further on.'),
+  6: L('Novidade: canos em <b>cruz</b>, com quatro pontas.', 'New: <b>cross</b> pipes, with four ends.') })[n];
+function show() {
+  const p = (...t) => t.filter(Boolean).map(s => `<p>${s}</p>`).join(''), rec = record && L('🏆 Novo recorde!', '🏆 New best score!'), again = $('again');
+  again.hidden = state === 'won' || phase < 2; again.textContent = L('Começar da fase 1', 'Start from level 1');
+  if (state === 'won') {
+    $('ot').textContent = L(`Fase ${phase} concluída!`, `Level ${phase} complete!`);
+    $('ob').innerHTML = p(L(`+${gained} pontos`, `+${gained} points`) + (bonus ? L(` (${bonus} de bônus)`, ` (${bonus} bonus)`) : ''), rec, news(phase + 1));
+    $('go').textContent = L(`Ir para a fase ${phase + 1}`, `Go to level ${phase + 1}`);
+  } else if (state === 'lost') {
+    $('ot').textContent = L('💦 Vazou!', '💦 It leaked!');
+    $('ob').innerHTML = p(L(`Você fez ${score} pontos e chegou à fase ${phase}.`, `You scored ${score} points and reached level ${phase}.`), rec);
+    $('go').textContent = phase > 1 ? L(`Tentar a fase ${phase} de novo`, `Try level ${phase} again`) : L('Jogar de novo', 'Play again');
+  } else {
+    $('ot').textContent = L('Encanador', 'Plumber');
+    $('ob').innerHTML = p(L('Toque nos canos para girá-los e ligue o tanque ao balde.', 'Tap the pipes to turn them and connect the tank to the bucket.'),
+      L('Quando a contagem acabar, a água começa a sair. Se ela chegar a uma ponta aberta, vaza e você perde.', 'When the countdown ends, the water starts to flow. If it reaches an open end, it leaks and you lose.'),
+      L('Terminou antes? Abra a água e ganhe pontos extras.', 'Done early? Open the water for extra points.'));
+    $('go').textContent = phase > 1 ? L(`Continuar na fase ${phase}`, `Continue at level ${phase}`) : L('Jogar', 'Play');
+  }
+  $('o').hidden = false;
+}
+cv.onpointerdown = e => {
+  if (state !== 'count' && state !== 'flow') return;
+  const r = cv.getBoundingClientRect(), k = cv.width / r.width, x = Math.floor(((e.clientX - r.left) * k - ox) / S), y = Math.floor(((e.clientY - r.top) * k - oy) / S);
+  if (x < 0 || y < 0 || x >= C || y >= R) return;
+  const c = cells[y * C + x]; if (c.in >= 0) return;
+  if (c.rust) { c.no = 1; tone(110, .12, .12, 'square'); } else { c.r++; tone(420, .05, .1, 'triangle'); }
+};
+cv.oncontextmenu = e => e.preventDefault();
+$('open').onclick = openWater;
+$('go').onclick = () => { audio(); if (state !== 'won') score = 0; record = false; start(state === 'won' ? phase + 1 : phase); };
+$('again').onclick = () => { audio(); score = 0; record = false; start(1); };
+$('mute').onclick = () => { muted = !muted; save('mudo', muted ? 1 : 0); hud(); };
+window.onLang = () => { hud(); if (!$('o').hidden) show(); };
+addEventListener('resize', resize);
+let last = 0; const loop = t => { step(Math.min(.05, (t - last) / 1000)); last = t; draw(); requestAnimationFrame(loop); };
+resize(); hud(); show(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
