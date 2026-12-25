@@ -6,7 +6,6 @@ Catálogo de jogos web (HTML/CSS/JS puro, sem build), publicado no GitHub Pages:
 - **FreeCell** (`freecell/`)
 - **Campo Minado** (`campo-minado/`)
 - **Sudoku** (`sudoku/`)
-- **Trenó do Papai Noel** (`treno/`)
 
 Textos em português com seletor PT/EN (`assets/i18n.js`).
 Para adicionar um jogo: crie uma pasta com `index.html` e um link em `index.html` da raiz.

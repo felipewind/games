@@ -1,7 +1,7 @@
 {
   "name": "Games",
   "short_name": "Games",
-  "description": "Paciência, FreeCell, Campo Minado, Sudoku e Trenó do Papai Noel",
+  "description": "Paciência, FreeCell, Campo Minado e Sudoku",
   "id": "./",
   "start_url": "./",
   "scope": "./",
