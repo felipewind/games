@@ -7,6 +7,7 @@ Catálogo de jogos web (HTML/CSS/JS puro, sem build), publicado no GitHub Pages:
 - **Campo Minado** (`campo-minado/`)
 - **Sudoku** (`sudoku/`)
 - **Encanador** (`encanador/`)
+- **Quem Matou?** (`quem-matou/`)
 
 Textos em português com seletor PT/EN (`assets/i18n.js`).
 Para adicionar um jogo: crie uma pasta com `index.html` e um link em `index.html` da raiz.

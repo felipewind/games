@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Quem Matou?</title>
+<style>
+/* folga embaixo: no Android instalado, uma barra no topo empurra a página para baixo */
+body{margin:0;font-family:system-ui,sans-serif;background:#2b1a2f;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;min-height:100dvh;height:100dvh;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(48px + env(safe-area-inset-bottom)) env(safe-area-inset-left);touch-action:manipulation}
+button{font:inherit;cursor:pointer}
+.bar{display:flex;gap:6px;align-items:center;padding:8px;background:#0005}
+.bar a,.bar button,.bar select{color:#fff;background:#fff2;border:0;border-radius:8px;padding:7px 9px;font:inherit;text-decoration:none;white-space:nowrap}
+.bar select option{color:#000}.bar b{font-size:.95rem;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#m{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;width:100%;max-width:600px;margin:0 auto;padding:8px 6px 0;box-sizing:border-box}
+#hud{display:flex;justify-content:space-between;align-items:center;padding:0 6px;font-variant-numeric:tabular-nums;line-height:1.3}#hud small{opacity:.75}
+#act{background:#4a2c50;border-radius:10px;padding:5px 12px;text-align:center}#act b{font-size:1.2rem;color:#ffca28}
+#g{--h:clamp(24px,calc((100dvh - 374px)/var(--r)),38px);display:grid;grid-template-columns:minmax(94px,1.6fr) repeat(var(--n),minmax(0,1fr)) minmax(0,1fr);gap:1px;background:#1c1020;border-radius:8px;overflow:hidden;flex:none}
+#g>*{height:var(--h);min-width:0;border:0;border-radius:0;padding:0;margin:0;color:#fff;background:#4a2c50;display:flex;align-items:center;justify-content:center;font-size:1rem;overflow:hidden}
+#g .h{background:#6a3d72}#g .top{height:44px;flex-direction:column;font-size:1.15rem;line-height:1.15}#g .top small{font-size:9px}
+#g .side{justify-content:flex-start;gap:5px;padding-left:6px;font-size:.8rem;white-space:nowrap}#g .side i{font-style:normal;font-size:1.05rem}
+#g .arm{background:#3c2741;cursor:default}#g .cr{background:#5b2130}#g .gap{margin-top:3px}
+#g .used{background:#38233d;color:#fff9}#g .sel{background:#ffca28;color:#222}
+#g .x{color:#ff8a80}#g .v{color:#69f0ae;font-weight:700;font-size:1.15rem}#g .auto{color:#ff8a8055}
+#cl{flex:1;min-height:84px;overflow-y:auto;cursor:pointer;background:#fff8e7;color:#33222a;border-radius:10px;padding:4px 10px;font-size:.9rem;line-height:1.35}
+#cl div{padding:5px 0;border-bottom:1px solid #0001}#cl p{margin:8px 0;opacity:.7}#cl .hi{background:#ffe082}
+#cl::before{content:'⤢';float:right;opacity:.5;padding:2px 0 0 8px;font-size:1.1rem}.big #g{display:none!important}
+#cl .lie{color:#c62828}
+#bt{display:flex;gap:8px;flex:none}#bt button,#o button.go{border:0;border-radius:12px;padding:12px 10px;font-weight:700;background:#ffca28;color:#222}
+#ask{flex:1}#bt #acc{background:#c62828;color:#fff}#bt button:disabled{opacity:.45;cursor:default}#bt button[hidden]{display:none}
+#o{position:fixed;inset:0;display:grid;place-items:center;background:#1c1020cc;overflow:auto}#o[hidden]{display:none}
+#o>div{background:#fff;color:#33222a;border-radius:18px;padding:18px 20px;margin:12px;width:min(360px,100vw - 24px);box-sizing:border-box;box-shadow:0 10px 30px #0008}
+#o h2{margin:0 0 8px;color:#7b1fa2;text-align:center}#o p{margin:8px 0;line-height:1.4}#o h3{margin:12px 0 6px;font-size:.95rem}
+#o button.go,#o button.alt{display:block;width:100%;margin-top:10px}#o button.alt{border:0;border-radius:12px;padding:12px;background:#eee3f0;color:#33222a;font-weight:700}#o button:disabled{opacity:.4}
+#o .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#o .pick button{border:2px solid #e0d0e4;background:#faf5fb;color:#33222a;border-radius:10px;padding:6px 2px;font-size:.8rem;min-width:0}#o .pick button.on{border-color:#c62828;background:#ffe3e0}
+#o table{width:100%;border-collapse:collapse;font-size:.88rem}#o td{padding:4px 2px;border-top:1px solid #0002}#o tr.k{background:#ffe3e0;font-weight:700}
+#o a{display:block;text-align:center;margin-top:14px;color:#7b1fa2}
+</style><script src="../assets/i18n.js"></script><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0f3d2e"><link rel="icon" href="../icons/icon-192.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Games">
+</head>
+<body>
+<div class="bar"><a href="../" data-en="← Games">← Jogos</a><b data-en="Who Did It?">Quem Matou?</b><button id="help" aria-label="Como jogar / How to play">❓</button></div>
+<div id="m"><div id="hud"><div id="info"></div><div id="act"></div></div>
+<div id="g"></div><div id="cl"></div>
+<div id="bt"><button id="ask"></button><button id="acc"></button></div></div>
+<div id="o"><div id="ob"></div></div>
+<script src="caso.js"></script>
+<script>
+// Quem Matou?: interrogue suspeitos, examine cômodos, marque o caderno e acuse. O gerador (caso.js) garante que gastar todas as ações sempre resolve o caso.
+const $ = id => document.getElementById(id);
+const WHO = [['👩‍🍳', 'a', 'Cozinheira', 'Cook'], ['👨‍🌾', 'o', 'Jardineiro', 'Gardener'], ['🤵', 'o', 'Mordomo', 'Butler'], ['👩‍⚕️', 'a', 'Médica', 'Doctor'], ['👨‍✈️', 'o', 'Piloto', 'Pilot'], ['👩‍🎨', 'a', 'Pintora', 'Painter'], ['👨‍🏫', 'o', 'Professor', 'Teacher'], ['👸', 'a', 'Condessa', 'Countess']];
+const ARM = [['🔪', 'a', 'Faca', 'Knife'], ['🪢', 'a', 'Corda', 'Rope'], ['🧪', 'o', 'Veneno', 'Poison'], ['🔨', 'o', 'Martelo', 'Hammer'], ['🕯️', 'o', 'Castiçal', 'Candle'], ['🏆', 'o', 'Troféu', 'Trophy'], ['🪓', 'o', 'Machado', 'Axe'], ['🏹', 'a', 'Flecha', 'Arrow']];
+const ROOM = [['🍳', 'a', 'Cozinha', 'Kitchen'], ['🍷', 'a', 'Adega', 'Cellar'], ['🛏️', 'o', 'Quarto', 'Bedroom'], ['🌿', 'o', 'Jardim', 'Garden'], ['🚗', 'a', 'Garagem', 'Garage'], ['🛁', 'o', 'Banheiro', 'Bath'], ['🛋️', 'a', 'Sala', 'Lounge'], ['🌅', 'a', 'Varanda', 'Balcony']];
+// [suspeitos, ações, ações que nunca bastam] por caso; do último em diante repete
+const LEVELS = [[3, 4, 1], [3, 3, 1], [4, 6, 1], [4, 5, 1], [5, 8, 2], [5, 7, 2], [6, 10, 2], [6, 9, 2]], level = n => LEVELS[Math.min(n, LEVELS.length) - 1];
+const KEY = 'quem-matou', st = Object.assign({ num: 1, score: 0, best: 0, game: null }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const save = () => localStorage.setItem(KEY, JSON.stringify(st));
+let G = st.game, sel = -1, view = 'help', pick = []; // G: { ...caso, num, cast, asked, marks, end }
+
+// ---------- casos prontos em segundo plano ----------
+const ready = {};
+const prepare = num => { const l = level(num); return ready[l] = ready[l] || new Promise(ok => {
+  const here = () => setTimeout(() => ok(makeCase(...l)), 30);
+  try { const w = new Worker('caso.js'); w.onmessage = e => { ok(e.data); w.terminate(); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage(l); } catch { here(); } }); };
+async function start() {
+  G = st.game = null; view = 'wait'; save(); show(); draw();
+  const num = st.num, c = await prepare(num); delete ready[level(num)];
+  const cast = () => perm(8).slice(0, c.n);
+  G = st.game = { ...c, num, cast: [cast(), cast(), cast()], asked: [], marks: {}, end: null }; sel = -1; pick = []; view = ''; save(); show(); draw();
+  prepare(num); prepare(num + 1); // o mesmo nível, se errar, e o próximo, se acertar
+}
+
+// ---------- textos ----------
+const who = i => WHO[G.cast[0][i]], arm = i => ARM[G.cast[1][i]], room = i => ROOM[G.cast[2][i]];
+const nm = x => x[0] + ' ' + L(x[2], x[3]), the = x => L(x[1], 'the') + ' ' + nm(x), The = x => L(x[1].toUpperCase(), 'The') + ' ' + nm(x), at = x => L('n' + x[1], 'in the') + ' ' + nm(x);
+function phrase(c) {
+  const v = c.v, here = c.s < 0;
+  if (c.t === 'K') return L(`Foi ${the(who(c.a))}!`, `It was ${the(who(c.a))}!`);
+  if (c.t === 'C') return here ? L('não há sinal do crime aqui', 'there is no sign of the crime here') : L(`O crime ${v ? '' : 'não '}foi ${at(room(c.b))}.`, `The crime was ${v ? '' : 'not '}${at(room(c.b))}.`);
+  if (c.t === 'U') return L(`A arma do crime ${v ? '' : 'não '}foi ${the(arm(c.a))}.`, `The murder weapon was ${v ? '' : 'not '}${the(arm(c.a))}.`);
+  const P = c.t === 'P', x = P ? who(c.a) : arm(c.a);
+  if (P && c.a === c.s) return L(`Eu ${v ? 'estava' : 'não estava'} ${at(room(c.b))}.`, `I was ${v ? '' : 'not '}${at(room(c.b))}.`);
+  return here ? L(`${the(x)} ${v ? '' : 'não '}estava aqui`, `${the(x)} was ${v ? '' : 'not '}here`) : L(`${The(x)} ${v ? '' : 'não '}estava ${at(room(c.b))}.`, `${The(x)} was ${v ? '' : 'not '}${at(room(c.b))}.`);
+}
+const clueHtml = i => { const t = G.cl[i].map(c => phrase(c)); return i < G.n
+  ? `<b${G.end && i === G.k ? ' class="lie"' : ''}>${nm(who(i))}${G.end && i === G.k ? L(' (mentiu)', ' (lied)') : ''}:</b> “${t.join(' ')}”`
+  : `<b>${L('N' + room(i - G.n)[1], 'In the')} ${nm(room(i - G.n))}:</b> ${t.join(L(' e ', ' and '))}.`; };
+
+// ---------- tela ----------
+// Marcas: chave linha,coluna. Linhas 0..n-1 suspeitos, n..2n-1 armas, 2n crime; colunas 0..n-1 cômodos, n crime.
+function auto(r, c) { // ✗ automático: já existe ✓ no mesmo grupo de linha ou de coluna
+  const n = G.n, on = (a, b) => G.marks[a + ',' + b] === 2, g = r < n ? 0 : r < 2 * n ? n : -1;
+  if (c < n) for (let i = 0; i < n; i++) if (i !== c && on(r, i)) return true;
+  if (g >= 0) for (let i = g; i < g + n; i++) if (i !== r && on(i, c)) return true;
+  return false;
+}
+function draw() {
+  $('info').innerHTML = `<b>${L('Caso', 'Case')} ${G ? G.num : st.num}</b> · ${st.score} pts<br><small>🏆 ${L('Recorde', 'Best')}: ${st.best}</small>`;
+  $('acc').textContent = L('⚖️ Acusar', '⚖️ Accuse');
+  if (!G) { $('g').innerHTML = $('cl').innerHTML = $('act').innerHTML = $('ask').textContent = ''; $('ask').disabled = $('acc').disabled = true; return; }
+  const n = G.n, left = G.b - G.asked.length, T = $('g'); T.innerHTML = ''; T.style.setProperty('--n', n); T.style.setProperty('--r', 2 * n + 1);
+  $('act').innerHTML = `<b>${left}</b> ${left === 1 ? L('ação', 'action') : L('ações', 'actions')}`;
+  const add = (cls, html, fn, label) => { const e = document.createElement(fn ? 'button' : 'div'); e.className = cls; e.innerHTML = html; if (label) e.setAttribute('aria-label', label); if (fn) e.onclick = fn; T.appendChild(e); };
+  const src = (i, cls, html, label) => add(`h ${cls}${G.asked.includes(i) ? ' used' : ''}${i === sel ? ' sel' : ''}`, html, () => { sel = sel === i ? -1 : i; draw(); }, label);
+  add('h top arm', '📓');
+  for (let r = 0; r < n; r++) src(n + r, 'top', `${room(r)[0]}<small>${L(room(r)[2], room(r)[3])}</small>`, L(room(r)[2], room(r)[3]));
+  add('h top cr', `🩸<small>${L('Crime', 'Crime')}</small>`);
+  for (let r = 0; r <= 2 * n; r++) {
+    const gap = r === n || r === 2 * n ? ' gap' : '', x = r < n ? who(r) : r < 2 * n ? arm(r - n) : ['🩸', '', 'Crime', 'Crime'], lb = `<i>${x[0]}</i>${L(x[2], x[3])}`;
+    if (r < n) src(r, 'side', lb, L(x[2], x[3])); else add(`h side ${r < 2 * n ? 'arm' : 'cr'}${gap}`, lb);
+    for (let c = 0; c <= n; c++) { if (r === 2 * n && c === n) { add('cr' + gap, ''); continue; }
+      const k = r + ',' + c, m = G.marks[k] || 0, a = !m && auto(r, c), col = c < n ? room(c) : ['', '', 'Crime', 'Crime'];
+      add((m === 1 ? 'x' : m === 2 ? 'v' : a ? 'auto' : '') + gap, m === 1 || a ? '✗' : m ? '✓' : '', () => { G.marks[k] = (m + 1) % 3; save(); draw(); }, `${L(x[2], x[3])}, ${L(col[2], col[3])}: ${['?', '✗', '✓'][m]}`); }
+  }
+  $('cl').innerHTML = G.asked.length ? G.asked.map(i => `<div${i === sel ? ' class="hi"' : ''}>${clueHtml(i)}</div>`).join('') :
+    `<p>${L('Toque no nome de um suspeito ou de um cômodo para investigar. As pistas aparecem aqui; toque nelas para ver a lista inteira.', 'Tap the name of a suspect or a room to investigate. The clues appear here; tap them to see the whole list.')}</p><p>${L('Nas casas da tabela, cada toque muda a marca: ✗, ✓ ou vazia.', 'In the table, each tap changes the mark: ✗, ✓ or empty.')}</p>`;
+  const hi = $('cl').querySelector('.hi'); if (hi) hi.scrollIntoView({ block: 'nearest' });
+  const ask = $('ask'), used = G.asked.includes(sel); ask.disabled = !G.end && (sel < 0 || used || !left); $('acc').hidden = !!G.end; $('acc').disabled = false;
+  ask.textContent = G.end ? L('Ver o resultado', 'See the result') : !left ? L('Acabaram as ações', 'No actions left') : sel < 0 ? L('Escolha quem ou onde', 'Choose who or where') : used ? L('Já investigado', 'Already investigated')
+    : sel < n ? L('Interrogar ', 'Question ') + the(who(sel)) : L('Examinar ', 'Examine ') + the(room(sel - n));
+}
+$('ask').onclick = () => {
+  if (G.end) { view = 'end'; return show(); }
+  G.asked.push(sel); save(); draw();
+};
+$('cl').onclick = () => $('m').classList.toggle('big'); // pistas em tela cheia
+$('acc').onclick = () => { view = 'accuse'; show(); };
+$('help').onclick = () => { if (view !== 'wait') { view = 'help'; show(); } };
+
+function accuse() {
+  const [k, u, r] = pick, win = k === G.k && u === G.u && r === G.room, left = G.b - G.asked.length;
+  const gain = win ? 100 + 50 * left : 0, total = st.score + gain, rec = total > st.best;
+  G.end = { win, left, gain, rec, total, open: answers(G.n, G.asked.flatMap(i => G.cl[i])).length };
+  st.score = win ? total : 0; st.best = Math.max(st.best, total); if (win) st.num++;
+  sel = -1; view = 'end'; save(); draw(); show();
+}
+function show() {
+  const p = (...t) => t.filter(Boolean).map(s => `<p>${s}</p>`).join(''), B = $('ob'); $('o').hidden = !view; if (!view) return;
+  const btn = (cls, text, fn, off) => { const e = document.createElement('button'); e.className = cls; e.textContent = text; e.onclick = fn; e.disabled = !!off; B.appendChild(e); }, close = () => { view = ''; show(); };
+  const others = () => B.insertAdjacentHTML('beforeend', `<a href="../">${L('← Outros jogos', '← Other games')}</a>`);
+  if (view === 'wait') B.innerHTML = `<h2>🕵️</h2><p style="text-align:center">${L('Preparando o caso…', 'Preparing the case…')}</p>`;
+  else if (view === 'help') {
+    B.innerHTML = `<h2>${L('🕵️ Quem Matou?', '🕵️ Who Did It?')}</h2>` + p(
+      L('Houve um crime na mansão. Descubra <b>quem</b> foi, com <b>qual arma</b> e em <b>qual cômodo</b>.', 'There was a murder at the mansion. Find out <b>who</b> did it, with <b>which weapon</b> and in <b>which room</b>.'),
+      L('Cada suspeito estava num cômodo diferente, e cada arma também. O assassino matou no cômodo em que estava, com a arma que estava lá.', 'Each suspect was in a different room, and so was each weapon. The killer struck in the room they were in, with the weapon that was there.'),
+      L('<b>Só o assassino mente</b>, e tudo o que ele diz é falso. O que você acha nos cômodos é sempre verdade.', '<b>Only the killer lies</b>, and everything they say is false. What you find in the rooms is always true.'),
+      L('Se você usar todas as ações, as pistas sempre bastam, seja qual for a sua escolha. Cada ação que sobrar vale 50 pontos. Mas só dá para acusar uma vez!', 'If you use every action, the clues are always enough, whatever you choose. Each action left over is worth 50 points. But you can only accuse once!'));
+    G ? btn('go', G.asked.length || G.end ? L('Continuar', 'Continue') : L('Investigar', 'Investigate'), close) : btn('go', st.num > 1 ? L(`Abrir o caso ${st.num}`, `Open case ${st.num}`) : L('Jogar', 'Play'), start);
+    others();
+  } else if (view === 'accuse') {
+    B.innerHTML = `<h2>${L('⚖️ Sua acusação', '⚖️ Your accusation')}</h2>`;
+    [[L('Quem?', 'Who?'), who], [L('Com qual arma?', 'With which weapon?'), arm], [L('Em qual cômodo?', 'In which room?'), room]].forEach(([t, f], j) => {
+      B.insertAdjacentHTML('beforeend', `<h3>${t}</h3><div class="pick"></div>`); const d = B.lastChild;
+      for (let i = 0; i < G.n; i++) { const e = document.createElement('button'); e.textContent = nm(f(i)); e.className = pick[j] === i ? 'on' : ''; e.onclick = () => { pick[j] = i; show(); }; d.appendChild(e); } });
+    btn('go', L('Acusar (só uma chance)', 'Accuse (one chance only)'), accuse, [0, 1, 2].some(j => pick[j] === undefined)); btn('alt', L('Voltar às pistas', 'Back to the clues'), close);
+  } else {
+    const e = G.end, pts = (n, s, pl) => n + ' ' + (n === 1 ? s : pl);
+    B.innerHTML = `<h2>${e.win ? L('🎉 Caso resolvido!', '🎉 Case solved!') : L('🏃 O assassino fugiu!', '🏃 The killer got away!')}</h2>` + p(
+      L(`Foi ${the(who(G.k))}, com ${the(arm(G.u))}, ${at(room(G.room))}.`, `It was ${the(who(G.k))}, with ${the(arm(G.u))}, ${at(room(G.room))}.`),
+      e.win ? `<b>+${e.gain} ${L('pontos', 'points')}</b>` + (e.left ? L(` (${pts(e.left, 'ação que sobrou', 'ações que sobraram')})`, ` (${pts(e.left, 'action', 'actions')} left over)`) : '') : L(`Você fez ${e.total} pontos.`, `You scored ${e.total} points.`),
+      e.rec && L('🏆 Novo recorde!', '🏆 New best score!'),
+      e.open > 1 ? L(`Com as suas pistas, ainda havia ${e.open} respostas possíveis.`, `With your clues, there were still ${e.open} possible answers.`) : !e.win && L('As suas pistas já bastavam para chegar à resposta.', 'Your clues were already enough to reach the answer.')) +
+      `<table>${G.P.map((r, i) => [r, i]).sort((a, b) => a[0] - b[0]).map(([r, i]) => `<tr${i === G.k ? ' class="k"' : ''}><td>${nm(room(r))}<td>${nm(who(i))}<td>${nm(arm(G.W.indexOf(r)))}`).join('')}</table>`;
+    btn('go', e.win ? L(`Abrir o caso ${st.num}`, `Open case ${st.num}`) : L('Investigar outro caso', 'Investigate another case'), start); btn('alt', L('Rever as pistas', 'Review the clues'), close); others();
+  }
+}
+window.onLang = () => { draw(); show(); };
+if (G) { view = G.end ? 'end' : ''; if (!G.end) { prepare(st.num); prepare(st.num + 1); } } else prepare(st.num);
+</script>
+</body>
+</html>
